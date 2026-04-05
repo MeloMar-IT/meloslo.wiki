@@ -1,89 +1,146 @@
-### GitHub Wiki Page: MeloSlo
+# MeloSlo Comprehensive Documentation
 
-This Wiki page provides a comprehensive guide to the **MeloSlo** application, a Spring Boot-powered platform for managing Service Level Objectives (SLOs) using the [OpenSLO](https://openslo.com/) specification.
+MeloSlo is a powerful, professional Spring Boot application designed to manage **OpenSLO** records. It provides a comprehensive interface for defining, tracking, and analyzing Service Level Objectives (SLOs), Service Level Indicators (SLIs), and Business Services.
 
----
+## 📑 Table of Contents
 
-### 🏠 Home
-
-**MeloSlo** is a professional interface for creating, monitoring, and managing OpenSLO records. It allows teams to define Services, SLIs (Service Level Indicators), and SLOs in a vendor-neutral format, calculate error budgets, and generate performance reports.
-
-#### Key Features
-- **OpenSLO Compliance**: Full support for `Service`, `SLI`, `SLO`, `DataSource`, and `AlertingSource` kinds.
-- **Dynamic Dashboard**: Real-time overview of service health (Healthy, Warning, Breaching).
-- **Automated Metric Collection**: Scheduled fetching from data sources like Prometheus, Datadog, and more.
-- **Error Budget Tracking**: Automatic calculation of reliability based on a 30-day rolling window.
-- **Compliance Reporting**: Generate PDF annual performance reports with automated data-gap handling.
-- **Role-Based Access**: Manage users and restrict access by department (e.g., Finance, Engineering).
+1. [Key Features](#-key-features)
+2. [Core Concepts](#-core-concepts)
+3. [User Guide](#-user-guide)
+4. [Predictive Analysis](#-predictive-analysis)
+5. [Architecture & Technology](#-architecture--technology)
+6. [Developer Guide](#-developer-guide)
+7. [License](#-license)
 
 ---
 
-### 🚀 Getting Started
+## 🚀 Key Features
 
-#### Prerequisites
-- **Java**: JDK 17 or higher (Java 21+ recommended).
-- **Build Tool**: Maven 3.x.
-- **Database**: H2 (In-memory, included by default for demo purposes).
-
-#### Default Credentials
-| User Type | Username | Password | Access Level |
-| :--- | :--- | :--- | :--- |
-| **Administrator** | `admin` | `admin` | Full System Access |
-| **Test User** | `testuser` | `testuser` | Finance & Engineering Departments |
+*   **OpenSLO Management**: Create, read, update, and delete Services, SLIs, and SLOs in a vendor-neutral format.
+*   **Predictive Analysis**: Forecast error budget depletion using linear regression and weekly seasonality.
+*   **Interactive Dashboard**: Get a real-time overview of your services' health.
+*   **PDF Reporting**: Generate compliance-ready annual performance reports with visualization for performance and error budgets.
+*   **Alerting & Monitoring**: Integrate with external data sources (e.g., Prometheus) and alerting channels (e.g., Slack).
+*   **Access Control**: Role-based access with departmental restrictions for secure multi-tenant management.
 
 ---
 
-### 📚 Core Concepts
+## 🌟 Core Concepts
 
-MeloSlo is built around four primary OpenSLO entities:
+To effectively use MeloSlo, it's essential to understand the core concepts of Service Level Objectives (SLOs) and the **OpenSLO** specification.
 
-1.  **Service**: A logical grouping of SLOs representing a system or component.
-2.  **SLI (Service Level Indicator)**: A quantitative measure of some aspect of the level of service (e.g., Latency, Availability). **Note**: Values must be between 0 and 100.
-3.  **SLO (Service Level Objective)**: A target value or range of values for an SLI (e.g., 99.9% availability).
-4.  **Error Budget**: The "slack" allowed before an SLO is violated. MeloSlo calculates this as:
-    - **Healthy** (Green): Budget ≥ 25%
-    - **Warning** (Yellow): Budget 0% - 25%
-    - **Breaching** (Red): Budget < 0%
+### What are OpenSLO Records?
 
----
+**OpenSLO** is an open-source specification for defining SLOs in a common, vendor-neutral format. MeloSlo implements this specification to provide a standard way to manage service reliability across different monitoring and alerting systems.
 
-### 🛠 Features & Tools
+### Core Entities in MeloSlo
 
-#### 📊 Dashboard
-Provides a high-level summary of all managed services and their current SLO statuses.
+The system is built around four primary entities:
 
-#### 📈 Reports
-Generate annual PDF reports for one or more Services/SLOs. Reports include:
-- 365-day performance trends.
-- Remaining error budget.
-- Visual performance graphs with compliance highlighting.
+1. **Business Service**: A logical collection of SLOs. It represents a high-level system, application, or component (e.g., "Finance API," "Engineering Frontend").
+2. **SLI (Service Level Indicator)**: A metric that measures a specific aspect of a service's performance (e.g., Latency, Availability, Throughput). **Important**: All SLI metric values in MeloSlo are normalized to a range of **0 to 100**.
+3. **SLO (Service Level Objective)**: Defines the target performance level (e.g., 99.9%) for an SLI over a rolling window (e.g., last 30 days).
+4. **Error Budget**: The amount of unreliability allowed before an SLO is violated (`100% - SLO Target`).
 
-#### 🔔 Alerting
-Configure `AlertingSource` records (e.g., Slack Webhooks) to receive notifications when an SLO enters a **Breaching** state.
-- **Payload Variables**: `${SLO_NAME}`, `${SLO_STATUS}`, `${SLO_VALUE}`.
-- **Anti-Spam**: Alerts are limited to once every 6 hours per SLO.
+### Status Definitions
 
-#### 🔍 Query Tool (Admin Only)
-Execute raw `SELECT` SQL queries against the internal H2 database to inspect table structures (`OPEN_SLO`, `SLI_METRIC`, `USER`) and raw data.
+| Status | Description |
+| :--- | :--- |
+| **🟢 Healthy** | Performance is within the target, and the error budget is largely intact. |
+| **🟡 Warning** | The error budget is being consumed at a rate that could lead to a breach. |
+| **🔴 Breaching** | The current performance has fallen below the target, or the error budget is exhausted. |
 
 ---
 
-### 🔌 API Reference
+## 📖 User Guide
 
-The MeloSlo REST API is available under `/api/v1`.
+The MeloSlo interface is designed for intuitive management of OpenSLO records.
 
-| Endpoint | Method | Description |
-| :--- | :--- | :--- |
-| `/api/v1/openslo` | `GET` | Retrieve all OpenSLO records. |
-| `/api/v1/openslo/{id}` | `GET` | Get details for a specific record. |
-| `/api/v1/openslo/dashboard-stats` | `GET` | Summary stats for the dashboard. |
-| `/api/v1/metrics` | `POST` | Manually record a new metric value. |
-| `/api/v1/database/query` | `POST` | Execute SQL (Admin only). |
+### Navigation
+
+The application features a sidebar providing access to:
+- **Dashboard**: High-level health overview.
+- **Services/SLOs/SLIs**: Management of OpenSLO records.
+- **Data/Alerting Sources**: Integration configurations.
+- **Reports**: Annual PDF performance reports.
+- **Administrative Tools**: User admin and SQL query tool (Admin only).
+
+### Managing SLO Records
+
+- **Business Services**: Define logical groupings, optionally assigned to departments.
+- **SLO Details**: View performance charts, error budget consumption, and predictive trends.
+
+### Access Control & Departments
+
+- **Administrator**: Full system access.
+- **Standard User**: Access limited to assigned departments. Users only see records matching their department (e.g., `Finance, Engineering`).
 
 ---
 
-### 🖥️ Technical Stack
-- **Backend**: Spring Boot 3.x, Java, Maven.
-- **Frontend**: Vue.js 3, Tailwind CSS, ApexCharts.
-- **Persistence**: H2 Database (JPA/Hibernate).
-- **Specification**: OpenSLO v1 (YAML/JSON).
+## 📈 Predictive Analysis
+
+MeloSlo includes an advanced trend prediction engine designed to forecast when an SLO's error budget will be depleted.
+
+### The Model: Additive Modeling
+
+The engine decomposes data into:
+1. **Linear Trend**: A linear regression trajectory of error budget consumption.
+2. **Weekly Seasonality**: Adjustments for day-of-week patterns (e.g., weekend traffic spikes).
+3. **Residuals**: Refinements based on recent variance.
+
+### Forecast Horizon
+
+MeloSlo provides a **30-day forecast**. If the projected line crosses the 0% threshold, it indicates a likely SLO breach within the next month.
+
+---
+
+## 🏗️ Architecture & Technology
+
+### Technology Stack
+
+- **Backend**: Spring Boot 3.2.0 (Java 17)
+- **Database**: H2 Database (In-memory)
+- **Security**: Spring Security (RBAC)
+- **Reporting**: OpenPDF and JFreeChart
+
+### Core Components
+
+- **OpenSloService**: Central logic and predictive analysis engine.
+- **TaskManagementService (The Watchdog)**: Manages async background tasks (e.g., metric collection) and terminates any task exceeding **5 minutes** to ensure stability.
+- **Alerting Engine**: Monitors thresholds and triggers notifications (e.g., Slack).
+
+---
+
+## 🚀 Developer Guide
+
+### Setting Up the Environment
+
+1.  **Clone & Build**:
+    ```bash
+    git clone https://github.com/example/openslo-api.git
+    mvn clean install
+    ```
+2.  **Run**: `mvn spring-boot:run`
+3.  **Access**: `http://localhost:8080` (Default: `admin` / `admin`)
+
+### GitFlow Workflow
+
+- `main`: Production state.
+- `develop`: Integration branch.
+- `feature/*`: Feature development (branch from `develop`).
+- `hotfix/*`: Production patches (branch from `main`).
+
+### Testing Strategy
+
+- **Unit Tests**: Services and components.
+- **Functional Tests**: E2E features like PDF reporting.
+- **Trend Analysis Tests**: Validation of predictive modeling.
+- **Run all tests**: `mvn test`
+
+---
+
+## ⚖️ License
+
+MeloSlo is licensed under the [GNU General Public License v3.0](https://github.com/example/openslo-api/blob/main/LICENSE).
+
+> **Disclaimer**: MeloSlo is provided as an open-source project "as is" and on your own risk.
