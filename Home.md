@@ -9,10 +9,11 @@ MeloSlo is a powerful, professional Spring Boot application designed to manage *
 3. [User Guide](#-user-guide)
 4. [API Reference](#-api-reference)
 5. [Database Schema](#-database-schema)
-6. [Predictive Analysis](#-predictive-analysis)
-7. [Architecture & Technology](#-architecture--technology)
-8. [Developer Guide](#-developer-guide)
-9. [License](#-license)
+6. [Data Collection & Sources](#-data-collection--sources)
+7. [Predictive Analysis](#-predictive-analysis)
+8. [Architecture & Technology](#-architecture--technology)
+9. [Developer Guide](#-developer-guide)
+10. [License](#-license)
 
 ---
 
@@ -167,6 +168,37 @@ Stores user accounts and permissions.
 
 ---
 
+## 📡 Data Collection & Sources
+
+MeloSlo includes an automated background scheduler that handles metric collection from external systems. This ensures that your SLOs are always evaluated against the latest performance data.
+
+### DataSources
+
+A **DataSource** defines the connection to an external monitoring system (e.g., Prometheus, Datadog, or Elasticsearch).
+
+-   **Type**: The provider type (e.g., `prometheus`).
+-   **URL**: The base URL of the monitoring system API.
+-   **Refresh Rate**: The frequency at which MeloSlo should fetch new metrics. The minimum refresh rate is **15 minutes** (default is 60 minutes).
+
+### How Data is Fetched
+
+The `MetricFetchScheduler` component runs every **15 minutes** and performs the following steps for each active DataSource:
+
+1.  **Check Interval**: It verifies if the time since the `lastRefreshTime` exceeds the DataSource's configured `refreshRate`.
+2.  **Asynchronous Execution**: If an update is due, it spawns an asynchronous task via the `TaskManagementService`.
+3.  **Fetch Process**:
+    -   It identifies all **SLIs** linked to that specific DataSource.
+    -   It "fetches" the current value for each SLI (currently using a simulation that generates values between 0.9 and 1.0, representing high reliability).
+    -   In a production environment, this would involve executing queries against the external system's API (e.g., a PromQL query for Prometheus).
+4.  **Persistence**: The fetched values are normalized (0-100) and stored in the `SLI_METRIC` table with a current timestamp.
+5.  **Immediate Evaluation**: After metrics are saved, the system immediately checks all **SLOs** linked to those SLIs for potential breaches and triggers alerts if necessary.
+
+### Linking SLIs to DataSources
+
+To automate data collection, an SLI must be linked to a DataSource during creation or editing. If an SLI is not linked to any DataSource, its metrics must be provided manually via the API or another external process.
+
+---
+
 ## 📈 Predictive Analysis
 
 MeloSlo includes an advanced trend prediction engine designed to forecast when an SLO's error budget will be depleted.
@@ -207,7 +239,7 @@ MeloSlo provides a **30-day forecast**. If the projected line crosses the 0% thr
 
 1.  **Clone & Build**:
     ```bash
-    git clone https://github.com/example/openslo-api.git
+    git clone https://github.com/MeloMar-IT/meloslo.git
     mvn clean install
     ```
 2.  **Run**: `mvn spring-boot:run`
@@ -231,6 +263,6 @@ MeloSlo provides a **30-day forecast**. If the projected line crosses the 0% thr
 
 ## ⚖️ License
 
-MeloSlo is licensed under the [GNU General Public License v3.0](https://github.com/example/openslo-api/blob/main/LICENSE).
+MeloSlo is licensed under the [GNU General Public License v3.0](https://github.com/MeloMar-IT/meloslo/blob/main/LICENSE).
 
 > **Disclaimer**: MeloSlo is provided as an open-source project "as is" and on your own risk.
