@@ -7,10 +7,12 @@ MeloSlo is a powerful, professional Spring Boot application designed to manage *
 1. [Key Features](#-key-features)
 2. [Core Concepts](#-core-concepts)
 3. [User Guide](#-user-guide)
-4. [Predictive Analysis](#-predictive-analysis)
-5. [Architecture & Technology](#-architecture--technology)
-6. [Developer Guide](#-developer-guide)
-7. [License](#-license)
+4. [API Reference](#-api-reference)
+5. [Database Schema](#-database-schema)
+6. [Predictive Analysis](#-predictive-analysis)
+7. [Architecture & Technology](#-architecture--technology)
+8. [Developer Guide](#-developer-guide)
+9. [License](#-license)
 
 ---
 
@@ -74,6 +76,94 @@ The application features a sidebar providing access to:
 
 - **Administrator**: Full system access.
 - **Standard User**: Access limited to assigned departments. Users only see records matching their department (e.g., `Finance, Engineering`).
+
+---
+
+## 🔌 API Reference
+
+MeloSlo provides a RESTful API for programmatic management of OpenSLO records, metric data, and reporting. All endpoints are prefixed with `/api/v1`.
+
+### Authentication
+
+The API uses standard HTTP Basic Authentication or session-based cookies. Ensure you provide valid credentials with each request.
+
+### Core Endpoints
+
+| Category | Endpoint | Method | Description |
+| :--- | :--- | :--- | :--- |
+| **OpenSLO** | `/openslo` | `GET` | List all records (Services, SLOs, SLIs, Data/Alerting Sources). |
+| | `/openslo` | `POST` | Create a new OpenSLO record. |
+| | `/openslo/{id}` | `GET` | Retrieve a specific record by ID. |
+| | `/openslo/{id}` | `PUT` | Update an existing record. |
+| | `/openslo/{id}` | `DELETE` | Delete a record. |
+| **Analytics** | `/openslo/dashboard-stats` | `GET` | Get aggregated health and count statistics. |
+| | `/openslo/{id}/report` | `GET` | Get detailed performance data for an SLO. |
+| | `/openslo/{id}/service-report` | `GET` | Get an aggregated report for a Business Service. |
+| **Metrics** | `/metrics` | `GET` | List all recorded metric data points. |
+| | `/metrics` | `POST` | Record a new SLI metric value. |
+| **Reports** | `/reports/pdf` | `POST` | Generate and download a PDF performance report. |
+| **Users** | `/users/me` | `GET` | Get details of the currently authenticated user. |
+| | `/users` | `GET` | List all users (Admin only). |
+| | `/users` | `POST` | Create a new user (Admin only). |
+| **Database** | `/database/tables` | `GET` | List all internal database tables (Admin only). |
+| | `/database/query` | `POST` | Execute a raw SQL `SELECT` query (Admin only). |
+
+### Example Request (Creating an SLI)
+
+```bash
+curl -X POST http://localhost:8080/api/v1/openslo \
+     -u admin:admin \
+     -H "Content-Type: application/json" \
+     -d '{
+       "apiVersion": "openslo/v1",
+       "kind": "SLI",
+       "name": "api-latency",
+       "displayName": "API Latency SLI",
+       "spec": "thresholdMetric"
+     }'
+```
+
+---
+
+## 🗄️ Database Schema
+
+MeloSlo uses an H2 in-memory database to store configuration and performance data. The schema consists of three primary tables.
+
+### 1. `OPEN_SLO` (The Core Repository)
+Stores all OpenSLO-related entities (Services, SLIs, SLOs, Sources).
+
+| Column | Type | Description |
+| :--- | :--- | :--- |
+| `ID` | `BIGINT` | Primary Key. |
+| `KIND` | `VARCHAR` | The entity type (e.g., `Service`, `SLI`, `SLO`). |
+| `NAME` | `VARCHAR` | Unique identifier name. |
+| `DISPLAY_NAME` | `VARCHAR` | Human-readable label. |
+| `SPEC` | `VARCHAR` | YAML/JSON specification details. |
+| `DEPARTMENT` | `VARCHAR` | Assigned department for access control. |
+| `STATUS` | `VARCHAR` | Current health status (Healthy, Warning, Breaching). |
+| `ERROR_BUDGET` | `DOUBLE` | Remaining error budget percentage. |
+
+### 2. `SLI_METRIC` (Performance Data)
+Stores historical metric data points collected for SLIs.
+
+| Column | Type | Description |
+| :--- | :--- | :--- |
+| `ID` | `BIGINT` | Primary Key. |
+| `TIMESTAMP` | `TIMESTAMP` | When the metric was recorded. |
+| `METRIC_VALUE` | `DOUBLE` | The value (normalized 0-100). |
+| `SLI_ID` | `BIGINT` | Foreign Key to `OPEN_SLO`. |
+| `DATASOURCE_ID`| `BIGINT` | Foreign Key to the source `OPEN_SLO`. |
+
+### 3. `MELO_USERS` (Access Management)
+Stores user accounts and permissions.
+
+| Column | Type | Description |
+| :--- | :--- | :--- |
+| `ID` | `BIGINT` | Primary Key. |
+| `USERNAME` | `VARCHAR` | Login identifier. |
+| `PASSWORD` | `VARCHAR` | BCrypt encoded password. |
+| `EMAIL` | `VARCHAR` | User email address. |
+| `DEPARTMENTS` | `VARCHAR` | Comma-separated list of allowed departments. |
 
 ---
 
